@@ -48,17 +48,12 @@ async def fetch_products(session, sub_id):
 async def main():
     async with aiohttp.ClientSession() as session:
         sub_ids = await get_subcategory_ids(session)
-        print(f"Найдено подкатегорий: {len(sub_ids)}")
-
-        tasks = [fetch_products(session, sid) for sid in sub_ids]
-        all_results = await asyncio.gather(*tasks)
-
-        products = [p for group in all_results for p in group]
-
-        print(f"Всего товаров собрано: {len(products)}\n")
-        for item in products:
-            print(f"ID: {item['id']}, NAME: {item['name']}, PRICE: {item['price']}")
+        products = [p for group in await asyncio.gather(*[fetch_products(session, sid) for sid in sub_ids]) for p in group]
+        with open('products.json', 'w') as f:
+            json.dump(products, f, indent=2)
+        print(f"Сохранено {len(products)} товаров в products.json")
 
 
 if __name__ == "__main__":
     asyncio.run(main())
+
